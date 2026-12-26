@@ -19,8 +19,8 @@ $STD apt-get install -y \
   curl
 msg_ok "Installed Dependencies"
 
-PYTHON_VERSION="3.12" setup_uv
-NODE_VERSION="22" setup_nodejs
+PYTHON_VERSION="3.14" setup_uv
+NODE_VERSION="26" setup_nodejs
 
 fetch_and_deploy_gh_release "homebox-companion" "Duelion/homebox-companion" "tarball" "latest" "/opt/homebox-companion"
 
@@ -55,7 +55,7 @@ HBC_CORS_ORIGINS=*
 # BOOTSTRAP ONLY (seed data/settings.yaml on first boot, then use Settings UI):
 HBC_LLM_API_BASE=
 HBC_LLM_API_KEY=
-HBC_LLM_MODEL=gpt-5-mini
+HBC_LLM_MODEL=gpt-5.6-luna
 EOF
 msg_ok "Wrote Environment File"
 

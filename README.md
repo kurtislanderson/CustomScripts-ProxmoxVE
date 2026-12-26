@@ -27,7 +27,13 @@ This launches the community-scripts wizard — configure resources, networking, 
 
 ### Update an Existing App
 
-Run the same command again. The script detects the existing installation and offers to update it.
+Run `update` **inside the container**. Running the install command on the Proxmox host creates a new container instead.
+
+Containers created before 2026-12-26 have a broken `update` command. Run the script directly inside the container instead:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/kurtislanderson/CustomScripts-ProxmoxVE/main/ct/homebox-companion.sh)"
+```
 
 ---
 
@@ -41,7 +47,7 @@ AI-powered companion for [Homebox](https://github.com/sysadminsmedia/homebox) in
 
 Before installing, you need:
 
-1. **A running Homebox instance** — the companion connects to it via `HBC_HOMEBOX_URL`
+1. **A running Homebox instance, v0.26 or newer** — the companion connects to it via `HBC_HOMEBOX_URL`
 2. **A running LiteLLM proxy** — the companion routes LLM requests through your proxy via `HBC_LLM_API_BASE`
 
 ### Post-Install Configuration
@@ -65,7 +71,7 @@ HBC_CORS_ORIGINS=http://192.168.1.0/24       # Restrict in production (default: 
 # BOOTSTRAP ONLY (seed data/settings.yaml on first boot, then use Settings UI):
 HBC_LLM_API_BASE=http://192.168.1.50:4000    # Your LiteLLM proxy
 HBC_LLM_API_KEY=sk-your-litellm-key          # Key for your LiteLLM proxy
-HBC_LLM_MODEL=gpt-5-mini                     # Model name in your LiteLLM proxy
+HBC_LLM_MODEL=gpt-5.6-luna                   # Model name in your LiteLLM proxy
 ```
 
 Then restart the service:
@@ -74,7 +80,7 @@ Then restart the service:
 systemctl restart homebox-companion
 ```
 
-To update later, run the same Proxmox host install command again and choose the update path when the script detects the existing container.
+To update later, see [Update an Existing App](#update-an-existing-app).
 
 ### Configuration Model
 
@@ -89,9 +95,9 @@ After first boot, manage LLM profiles and field preferences through the Settings
 
 | Resource | Default |
 |----------|---------|
-| CPU | 2 cores |
-| RAM | 1024 MB |
-| Disk | 4 GB |
+| CPU | 4 cores |
+| RAM | 4096 MB |
+| Disk | 8 GB |
 | OS | Debian 13 (Trixie) |
 | Port | 8000 |
 
@@ -118,7 +124,8 @@ install/<app-name>-install.sh  # Runs inside the LXC — installs the app
 
 ```bash
 #!/usr/bin/env bash
-source <(curl -fsSL https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/misc/build.func)
+export COMMUNITY_SCRIPTS_URL="${COMMUNITY_SCRIPTS_URL:-https://raw.githubusercontent.com/kurtislanderson/CustomScripts-ProxmoxVE/main}"
+source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_URL:-https://raw.githubusercontent.com/community-scripts/core/main}/core/build.func")
 
 # Copyright (c) 2026 Your Name
 # Author: Your Name
@@ -126,7 +133,7 @@ source <(curl -fsSL https://raw.githubusercontent.com/community-scripts/ProxmoxV
 # Source: https://github.com/org/app
 
 # App Default Values
-APP="App Name"
+APP="App-Name" # lowercased, must match the ct/ and install/ filenames
 var_tags="${var_tags:-tag1,tag2}"
 var_cpu="${var_cpu:-2}"
 var_ram="${var_ram:-1024}"
@@ -153,8 +160,8 @@ function update_script() {
 
   if check_for_gh_release "app-name" "org/app"; then
     # Re-setup runtimes if needed
-    # PYTHON_VERSION="3.12" setup_uv
-    # NODE_VERSION="22" setup_nodejs
+    # PYTHON_VERSION="3.14" setup_uv
+    # NODE_VERSION="26" setup_nodejs
 
     msg_info "Stopping Service"
     $STD systemctl stop app-name
@@ -221,8 +228,8 @@ $STD apt-get install -y \
 msg_ok "Installed Dependencies"
 
 # Setup language runtimes (these manage their own output)
-# PYTHON_VERSION="3.12" setup_uv
-# NODE_VERSION="22" setup_nodejs
+# PYTHON_VERSION="3.14" setup_uv
+# NODE_VERSION="26" setup_nodejs
 
 # Fetch app source/binary (manages its own output)
 # fetch_and_deploy_gh_release "app-name" "org/app" "tarball" "latest" "/opt/app-name"
@@ -275,8 +282,8 @@ cleanup_lxc
 
 | Function | Purpose | Example |
 |----------|---------|---------|
-| `setup_uv` | Install uv + Python | `PYTHON_VERSION="3.12" setup_uv` |
-| `setup_nodejs` | Install Node.js | `NODE_VERSION="22" setup_nodejs` |
+| `setup_uv` | Install uv + Python | `PYTHON_VERSION="3.14" setup_uv` |
+| `setup_nodejs` | Install Node.js | `NODE_VERSION="26" setup_nodejs` |
 | `setup_postgresql` | Install PostgreSQL | `PG_VERSION="16" setup_postgresql` |
 | `setup_postgresql_db` | Create a database | `PG_DB_NAME="mydb" PG_DB_USER="myuser" setup_postgresql_db` |
 | `fetch_and_deploy_gh_release` | Download GitHub release | Modes: `tarball`, `binary`, `prebuild`, `singlefile` |

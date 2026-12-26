@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-source <(curl -fsSL https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/misc/build.func)
-
-# Patch build_container to fetch install script from this repo instead of community-scripts
-eval "$(declare -f build_container | sed 's|https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/install/${var_install}|https://raw.githubusercontent.com/kurtislanderson/CustomScripts-ProxmoxVE/main/install/${var_install}|g')"
+# Fetch install/ and ct/ scripts from this repo; the framework itself comes from community-scripts/core
+export COMMUNITY_SCRIPTS_URL="${COMMUNITY_SCRIPTS_URL:-https://raw.githubusercontent.com/kurtislanderson/CustomScripts-ProxmoxVE/main}"
+source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_URL:-https://raw.githubusercontent.com/community-scripts/core/main}/core/build.func")
 
 # Copyright (c) 2026 Kurt Anderson
 # Author: Kurt Anderson
@@ -10,7 +9,7 @@ eval "$(declare -f build_container | sed 's|https://raw.githubusercontent.com/co
 # Source: https://github.com/Duelion/homebox-companion
 
 # App Default Values
-APP="Homebox Companion"
+APP="Homebox-Companion" # lowercased, must match the ct/ and install/ filenames
 var_tags="${var_tags:-inventory,ai}"
 var_cpu="${var_cpu:-4}"
 var_ram="${var_ram:-4096}"
@@ -37,8 +36,8 @@ function update_script() {
 
   if check_for_gh_release "homebox-companion" "Duelion/homebox-companion"; then
     # Ensure runtimes are current before rebuilding
-    PYTHON_VERSION="3.12" setup_uv
-    NODE_VERSION="22" setup_nodejs
+    PYTHON_VERSION="3.14" setup_uv
+    NODE_VERSION="26" setup_nodejs
 
     msg_info "Stopping Service"
     systemctl stop homebox-companion

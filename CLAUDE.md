@@ -4,7 +4,7 @@ Personal Proxmox VE scripts repo that mirrors [community-scripts/ProxmoxVE](http
 
 ## What This Repo Does
 
-Contains `ct/<app>.sh` and `install/<app>-install.sh` script pairs that work identically to community-scripts. The CT script sources community-scripts' framework remotely via curl, so we get the full whiptail wizard, storage selection, networking, and update mechanism for free.
+Contains `ct/<app>.sh` and `install/<app>-install.sh` script pairs that work identically to community-scripts. The CT script sources community-scripts' framework (now in [community-scripts/core](https://github.com/community-scripts/core)) remotely via curl, and `COMMUNITY_SCRIPTS_URL` points it at this repo for our own scripts, so we get the full whiptail wizard, storage selection, networking, and update mechanism for free.
 
 ## Critical Conventions
 
@@ -39,11 +39,12 @@ install/<app-name>-install.sh # Runs inside LXC — installs the app
 
 ```bash
 #!/usr/bin/env bash
-source <(curl -fsSL https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/misc/build.func)
+export COMMUNITY_SCRIPTS_URL="${COMMUNITY_SCRIPTS_URL:-https://raw.githubusercontent.com/kurtislanderson/CustomScripts-ProxmoxVE/main}"
+source <(curl -fsSL "${COMMUNITY_SCRIPTS_CORE_URL:-https://raw.githubusercontent.com/community-scripts/core/main}/core/build.func")
 
 # Copyright / Author / License / Source comments
 
-APP="App Name"
+APP="App-Name"                       # Lowercased, must match the ct/ and install/ filenames
 var_tags="${var_tags:-tag1,tag2}"    # Override-friendly syntax
 var_cpu="${var_cpu:-2}"              # NOT var_cpu="2"
 # ... other var_* defaults
@@ -100,8 +101,8 @@ cleanup_lxc
 
 | Function | Usage |
 |----------|-------|
-| `PYTHON_VERSION="3.12" setup_uv` | Install uv + Python |
-| `NODE_VERSION="22" setup_nodejs` | Install Node.js via NodeSource |
+| `PYTHON_VERSION="3.14" setup_uv` | Install uv + Python |
+| `NODE_VERSION="26" setup_nodejs` | Install Node.js via NodeSource |
 | `NODE_MODULE="yarn" NODE_VERSION="24" setup_nodejs` | Node + global yarn |
 | `PG_VERSION="16" setup_postgresql` | Install PostgreSQL |
 | `PG_DB_NAME="mydb" PG_DB_USER="myuser" setup_postgresql_db` | Create database |
