@@ -91,11 +91,11 @@ cleanup_lxc
 - **`msg_info`/`msg_ok` pairs:** Every logical step gets a pair. Shows spinner during work, checkmark on completion.
 - **Self-managing helpers:** `setup_uv`, `setup_nodejs`, `setup_postgresql`, `fetch_and_deploy_gh_release`, `check_for_gh_release` handle their own `msg_info`/`msg_ok` output. Do NOT wrap them.
 - **Override-friendly defaults:** Use `var_cpu="${var_cpu:-2}"` not `var_cpu="2"`. `APP` is the only direct assignment.
-- **Conditional backups in updates:** Guard with `[[ -d ... ]] &&` or `[[ -f ... ]] &&` — files may not exist on early updates.
 - **Regenerate start.sh on update:** Use a heredoc, don't restore from backup. Ensures compatibility with new versions.
-- **`CLEAN_INSTALL=1`:** Standard pattern for `fetch_and_deploy_gh_release` in update functions. Backup persistent data BEFORE the wipe.
+- **`CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="data .env"`:** Pattern for `fetch_and_deploy_gh_release` in update functions. The wipe happens only after the download and extraction succeed, and leaves the listed paths in place. Don't hand-copy `data/` to `/opt` and restore it: after a failed download, the next update restores the stale copy over newer settings.
 - **Runtime re-setup in updates:** Call `setup_uv`/`setup_nodejs` in `update_script()` before rebuilding to ensure tools are current.
-- **Restore `data/` correctly:** `rm -rf /opt/app/data && mv backup /opt/app/data` — don't `mv` onto an existing directory (causes nesting).
+- **Secrets in `.env`:** Create it with `install -m 600 /dev/null <path>` before writing, and `chmod 600` it in the update function.
+- **`uv run --no-dev` in start.sh:** Plain `uv run` reinstalls the dev dependencies that `uv sync --no-dev` left out.
 
 ### Common Helper Functions
 
@@ -114,9 +114,9 @@ cleanup_lxc
 
 1. **Understand the app:** Read the README, Dockerfile, docker-compose.yml, requirements.txt/pyproject.toml, package.json. Understand the tech stack, ports, config model, data persistence.
 2. **Find the closest community-scripts reference:** Match by tech stack (see list above). Fetch and read their actual CT + install scripts.
-3. **Understand the config model:** Does the app use env vars, config files, or a UI? Are env vars always read or just for bootstrap? What data persists and where? This affects backup/restore in the update function.
+3. **Understand the config model:** Does the app use env vars, config files, or a UI? Are env vars always read or just for bootstrap? What data persists and where? This decides what goes in `CLEAN_INSTALL_KEEP` in the update function.
 4. **Check for external dependencies:** Does the app need a database (PostgreSQL, Redis)? An external service (like our litellm proxy)? These affect prerequisites and the install script.
-5. **Design the update function carefully:** What must be backed up before `CLEAN_INSTALL=1`? What gets restored? What gets regenerated? This is where most bugs hide.
+5. **Design the update function carefully:** What must survive the wipe (`CLEAN_INSTALL_KEEP`)? What gets regenerated? This is where most bugs hide.
 
 ## Infrastructure Context
 
