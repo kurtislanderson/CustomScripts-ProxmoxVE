@@ -66,7 +66,7 @@ HBC_HOMEBOX_URL=http://192.168.1.100:7745    # Your Homebox instance
 HBC_SERVER_HOST=0.0.0.0
 HBC_SERVER_PORT=8000
 HBC_LOG_LEVEL=INFO
-HBC_CORS_ORIGINS=http://192.168.1.0/24       # Restrict in production (default: * allows all)
+HBC_CORS_ORIGINS=http://192.168.1.101:8000   # Exact URL you open Companion at (default: * allows all)
 
 # BOOTSTRAP ONLY (seed data/settings.yaml on first boot, then use Settings UI):
 HBC_LLM_API_BASE=http://192.168.1.50:4000    # Your LiteLLM proxy

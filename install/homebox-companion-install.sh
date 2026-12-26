@@ -42,6 +42,7 @@ $STD mkdir -p /opt/homebox-companion/data
 msg_ok "Set Up Data Directory"
 
 msg_info "Writing Environment File"
+install -m 600 /dev/null /opt/homebox-companion/.env
 cat <<'EOF' >/opt/homebox-companion/.env
 # Homebox Companion Configuration
 #
@@ -66,7 +67,7 @@ set -a
 source /opt/homebox-companion/.env
 set +a
 cd /opt/homebox-companion
-exec /usr/local/bin/uv run python -m server.app
+exec /usr/local/bin/uv run --no-dev python -m server.app
 EOF
 chmod +x /opt/homebox-companion/start.sh
 msg_ok "Created Start Script"
@@ -82,6 +83,9 @@ Type=simple
 ExecStart=/opt/homebox-companion/start.sh
 WorkingDirectory=/opt/homebox-companion
 Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
 
 [Install]
 WantedBy=multi-user.target

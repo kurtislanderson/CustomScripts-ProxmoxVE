@@ -43,15 +43,9 @@ function update_script() {
     systemctl stop homebox-companion
     msg_ok "Stopped Service"
 
-    # Backup persistent data and config (conditional — may not exist on early update)
-    msg_info "Backing up data and configuration"
-    [[ -d /opt/homebox-companion/data ]] && cp -r /opt/homebox-companion/data /opt/homebox-companion-data-backup
-    [[ -f /opt/homebox-companion/.env ]] && cp -f /opt/homebox-companion/.env /opt/homebox-companion.env.backup
-    msg_ok "Backup complete"
-
-    # Fetch and deploy new release (CLEAN_INSTALL wipes target dir — data already backed up above)
+    # CLEAN_INSTALL wipes the target dir except the CLEAN_INSTALL_KEEP paths
     # fetch_and_deploy_gh_release manages its own msg_info/msg_ok output
-    CLEAN_INSTALL=1 fetch_and_deploy_gh_release "homebox-companion" "Duelion/homebox-companion" "tarball" "latest" "/opt/homebox-companion"
+    CLEAN_INSTALL=1 CLEAN_INSTALL_KEEP="data .env" fetch_and_deploy_gh_release "homebox-companion" "Duelion/homebox-companion" "tarball" "latest" "/opt/homebox-companion"
 
     # Rebuild frontend
     msg_info "Building Frontend"
@@ -68,15 +62,8 @@ function update_script() {
     $STD uv sync --no-dev
     msg_ok "Installed Python Dependencies"
 
-    # Restore persistent data and config (only what was backed up)
-    msg_info "Restoring data and configuration"
-    if [[ -d /opt/homebox-companion-data-backup ]]; then
-      rm -rf /opt/homebox-companion/data
-      mv /opt/homebox-companion-data-backup /opt/homebox-companion/data
-    fi
-    mkdir -p /opt/homebox-companion/data
-    [[ -f /opt/homebox-companion.env.backup ]] && mv -f /opt/homebox-companion.env.backup /opt/homebox-companion/.env
-    msg_ok "Restored data and configuration"
+    # .env can hold an API key; older installs created it world-readable
+    [[ -f /opt/homebox-companion/.env ]] && chmod 600 /opt/homebox-companion/.env
 
     # Regenerate start script (ensures it matches current version)
     msg_info "Creating Start Script"
@@ -86,7 +73,7 @@ set -a
 source /opt/homebox-companion/.env
 set +a
 cd /opt/homebox-companion
-exec /usr/local/bin/uv run python -m server.app
+exec /usr/local/bin/uv run --no-dev python -m server.app
 EOF
     chmod +x /opt/homebox-companion/start.sh
     msg_ok "Created Start Script"
